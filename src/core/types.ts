@@ -50,6 +50,11 @@ export interface LlmCompleteInput {
   system: string;
   user: string;
   model: string;
+  /**
+   * "low" for short tasks under a tight timeout — current models otherwise
+   * think for 30s+ on them. Ignored for models without a thinking control.
+   */
+  effort?: "low";
 }
 
 /** Token counts from a provider response when the API reports them. */
@@ -93,6 +98,8 @@ export interface BriefUsage {
 export interface DeliveryPayload {
   text: string;
   brief: BriefRecord;
+  /** Absolute path to this wake's spoken brief (MP3), when one was made. */
+  audioPath?: string;
 }
 
 export interface DeliveryChannel extends ProviderMeta {

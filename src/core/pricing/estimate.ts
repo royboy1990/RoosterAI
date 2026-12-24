@@ -9,11 +9,16 @@ export function estimateChatUsd(
   model: string,
   inputTokens: number,
   outputTokens: number,
+  at: Date = new Date(),
 ): number | null {
-  const price = CHAT_PRICES[model.trim()];
-  if (!price) {
+  const listed = CHAT_PRICES[model.trim()];
+  if (!listed) {
     return null;
   }
+  const price =
+    listed.intro && at.getTime() < Date.parse(listed.intro.before)
+      ? listed.intro
+      : listed;
   return (
     (inputTokens / 1_000_000) * price.inputPer1M +
     (outputTokens / 1_000_000) * price.outputPer1M

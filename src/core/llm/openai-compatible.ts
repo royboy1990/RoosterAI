@@ -27,7 +27,7 @@ export const openaiCompatibleProvider: LlmProvider = {
     "OpenAI, Groq, OpenRouter, Ollama, or LM Studio via chat completions.",
   tags: ["llm"],
   setupDocs: ".env.example",
-  defaultModel: "gpt-5.6-terra",
+  defaultModel: "gpt-6.1-terra",
   optionalEnv: ["OPENAI_BASE_URL"],
   requiredEnv: ["OPENAI_API_KEY"],
   async complete(
@@ -57,6 +57,10 @@ export const openaiCompatibleProvider: LlmProvider = {
           { role: "system", content: input.system },
           { role: "user", content: input.user },
         ],
+        // Reasoning models only; other models and compatible hosts reject it.
+        ...(input.effort && /^gpt-[5-9]/.test(input.model)
+          ? { reasoning_effort: input.effort }
+          : {}),
       }),
       signal: ctx.signal,
     });

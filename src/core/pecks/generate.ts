@@ -112,6 +112,7 @@ export async function generatePecks(input: {
         system: PECKS_SYSTEM,
         user,
         model: config.llm.model,
+        effort: "low",
       },
       pecksCtx,
     );

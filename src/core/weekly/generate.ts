@@ -449,6 +449,7 @@ async function generateOneWeek(input: {
           system: WEEKLY_SYSTEM,
           user: packet,
           model: config.llm.model,
+          effort: "low",
         },
         weeklyCtx,
       );

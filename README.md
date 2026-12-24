@@ -99,6 +99,8 @@ Offline checks for digest grouping, unchanged cross-week baseline, lease, retent
 npx tsx scripts/verify-weekly.ts
 ```
 
+Telegram formatting and voice delivery have an offline check too (nothing is sent): `npm run verify:telegram`.
+
 ## Tier 0 — hatch a demo brief (no keys)
 
 ```bash
@@ -155,7 +157,7 @@ Optional OpenAI speech so the Latest brief can be listened to on the dashboard (
 | **Voice** | 13 built-ins with in-settings preview; optional **Your name** for daypart greetings / sign-offs |
 | **Files** | `data/audio/<brief-id>.mp3` (gitignored, local only) |
 
-Wake still succeeds if TTS fails (logged; brief text delivery continues). Dashboard playback only for now — not Telegram voice.
+Wake still succeeds if TTS fails (logged; brief text delivery continues). With Telegram delivery, each-wake audio also arrives as a voice message after the text.
 
 ## Onboarding ladder
 
@@ -243,7 +245,7 @@ If it fails, check `data/rooster.log` for `calendar: fetching ICS…` and errors
 
 <br>
 
-RoosterAI sends the finished brief with Telegram’s Bot API (`sendMessage`). You need a bot token and your personal chat id — then set delivery to Telegram. Verified path below is **Telegram Web** ([web.telegram.org](https://web.telegram.org)).
+RoosterAI sends the finished brief with Telegram’s Bot API: formatted text first (long briefs split across messages), then a voice message when spoken briefs are set to **each wake**. You need a bot token and your personal chat id — then set delivery to Telegram. Verified path below is **Telegram Web** ([web.telegram.org](https://web.telegram.org)).
 
 ① **Create the bot (BotFather)**
 
@@ -300,7 +302,7 @@ Settings → Keys should show Telegram as **ready** once both env vars load.
 
 ⑥ **Wake and verify**
 
-Hit **Wake the Flock Up** (or `npm run wake`). The brief should appear in the bot chat on Telegram Web / mobile. A copy still lands under `data/briefs/` as usual.
+Hit **Wake the Flock Up** (or `npm run wake`). The brief should appear in the bot chat on Telegram Web / mobile. A copy still lands under `data/briefs/` as usual. If the voice message fails, the text still counts as delivered; look for `telegram: spoken brief failed` in the log.
 
 If it fails, check `data/rooster.log` for `telegram: sendMessage` and the API error text. Classic issues: delivery still set to `file`, never pressed **Start** on the bot, wrong chat id, or `npm run dev` not restarted after editing `.env`.
 
