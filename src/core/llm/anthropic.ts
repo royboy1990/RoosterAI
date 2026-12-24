@@ -7,6 +7,7 @@ import type {
 
 interface AnthropicMessageResponse {
   content?: Array<{ type?: string; text?: string }>;
+  stop_reason?: string;
   usage?: {
     input_tokens?: number;
     output_tokens?: number;
@@ -23,7 +24,7 @@ export const anthropicProvider: LlmProvider = {
   description: "Anthropic Messages API for the morning brief summary.",
   tags: ["llm"],
   setupDocs: ".env.example",
-  defaultModel: "claude-sonnet-4.5",
+  defaultModel: "claude-sonnet-5-6",
   requiredEnv: ["ANTHROPIC_API_KEY"],
   async complete(
     input: LlmCompleteInput,
@@ -40,11 +41,17 @@ export const anthropicProvider: LlmProvider = {
         "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
       },
+      // Current Claude models always think, and thinking counts toward
+      // max_tokens — a low cap can leave no room for the brief itself.
       body: JSON.stringify({
         model: input.model,
-        max_tokens: 2048,
+        max_tokens: 16000,
         system: input.system,
         messages: [{ role: "user", content: input.user }],
+        // Older Claude models reject effort.
+        ...(input.effort && /^claude-[a-z]+-[5-9]/.test(input.model)
+          ? { output_config: { effort: input.effort } }
+          : {}),
       }),
       signal: ctx.signal,
     });
@@ -55,6 +62,10 @@ export const anthropicProvider: LlmProvider = {
       throw new Error(`Anthropic ${res.status}: ${detail}`);
     }
 
+    if (raw.stop_reason === "refusal") {
+      throw new Error("Anthropic declined this request (stop_reason: refusal)");
+    }
+
     const text = raw.content
       ?.filter((block) => block.type === "text" && block.text)
       .map((block) => block.text!)
@@ -62,7 +73,9 @@ export const anthropicProvider: LlmProvider = {
       .trim();
 
     if (!text) {
-      throw new Error("Anthropic response missing text content blocks");
+      throw new Error(
+        `Anthropic response missing text content blocks (stop_reason: ${raw.stop_reason ?? "unknown"})`,
+      );
     }
 
     const inputTokens = raw.usage?.input_tokens;

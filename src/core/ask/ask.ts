@@ -258,6 +258,7 @@ export async function runAsk(
         system: ASK_SYSTEM_PROMPT,
         user: userPacket,
         model: config.llm.model,
+        effort: "low",
       },
       ctx,
     );

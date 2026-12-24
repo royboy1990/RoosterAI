@@ -14,6 +14,8 @@ interface GeminiGenerateResponse {
   usageMetadata?: {
     promptTokenCount?: number;
     candidatesTokenCount?: number;
+    /** Thinking tokens — billed as output, reported separately. */
+    thoughtsTokenCount?: number;
   };
   error?: { message?: string; status?: string };
 }
@@ -27,7 +29,7 @@ export const geminiProvider: LlmProvider = {
   description: "Google Gemini generateContent API for the morning brief summary.",
   tags: ["llm"],
   setupDocs: ".env.example",
-  defaultModel: "gemini-3.5-flash",
+  defaultModel: "gemini-3.8-flash",
   requiredEnv: ["GEMINI_API_KEY"],
   async complete(
     input: LlmCompleteInput,
@@ -44,6 +46,7 @@ export const geminiProvider: LlmProvider = {
         "x-goog-api-key": apiKey,
         "Content-Type": "application/json",
       },
+      // Omit temperature / top_p / top_k: deprecated for Gemini 3 models.
       body: JSON.stringify({
         systemInstruction: {
           parts: [{ text: input.system }],
@@ -54,9 +57,14 @@ export const geminiProvider: LlmProvider = {
             parts: [{ text: input.user }],
           },
         ],
-        generationConfig: {
-          temperature: 0.2,
-        },
+        // thinkingLevel is Gemini 3+; older models reject it.
+        ...(input.effort && /^gemini-[3-9]/.test(model)
+          ? {
+              generationConfig: {
+                thinkingConfig: { thinkingLevel: input.effort },
+              },
+            }
+          : {}),
       }),
       signal: ctx.signal,
     });
@@ -78,7 +86,11 @@ export const geminiProvider: LlmProvider = {
     }
 
     const inputTokens = raw.usageMetadata?.promptTokenCount;
-    const outputTokens = raw.usageMetadata?.candidatesTokenCount;
+    const answerTokens = raw.usageMetadata?.candidatesTokenCount;
+    const outputTokens =
+      typeof answerTokens === "number"
+        ? answerTokens + (raw.usageMetadata?.thoughtsTokenCount ?? 0)
+        : undefined;
     const usage =
       typeof inputTokens === "number" && typeof outputTokens === "number"
         ? { inputTokens, outputTokens }

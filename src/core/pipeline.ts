@@ -1,3 +1,4 @@
+import path from "node:path";
 import { copy } from "../copy";
 import type { LoadedConfig } from "./config";
 import { getDeliveryChannel } from "./delivery";
@@ -507,7 +508,10 @@ async function runPipelineInner(loaded: LoadedConfig): Promise<BriefRecord> {
         `Delivery channel "${delivery.id}" missing env: ${deliveryMissing.join(", ")}`,
       );
     }
-    await delivery.deliver({ text, brief }, deliveryCtx);
+    const audioPath = brief.audioRelativePath
+      ? path.join(rootDir, brief.audioRelativePath)
+      : undefined;
+    await delivery.deliver({ text, brief, audioPath }, deliveryCtx);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     brief.deliveryError = message;
